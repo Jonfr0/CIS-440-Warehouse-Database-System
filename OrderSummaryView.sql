@@ -8,3 +8,7 @@ FROM CUSTOMER c
 LEFT JOIN ORDERS o ON c.CustomerID = o.CustomerID
 GROUP BY c.CustomerID, c.BusinessName;
 
+
+-- Use the view to select all customers by amount spent. 
+-- SELECT * FROM View_CustomerOrderSummary ORDER BY LifetimeSpent DESC;
+-- 
