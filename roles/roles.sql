@@ -1,0 +1,23 @@
+USE warehouse_db;
+
+-- Roles & Permissions: three access tiers for the database
+CREATE ROLE IF NOT EXISTS 'warehouse_readonly';
+CREATE ROLE IF NOT EXISTS 'warehouse_operator';
+CREATE ROLE IF NOT EXISTS 'warehouse_admin';
+
+GRANT SELECT ON warehouse_db.* TO 'warehouse_readonly';
+
+GRANT SELECT ON warehouse_db.* TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.ORDERS       TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.ORDER_ITEM    TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.PAYMENT       TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.SHIPMENT      TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.SHIPMENT_ITEM TO 'warehouse_operator';
+GRANT INSERT, UPDATE ON warehouse_db.INVENTORY     TO 'warehouse_operator';
+GRANT EXECUTE ON PROCEDURE warehouse_db.sp_PlaceOrder           TO 'warehouse_operator';
+GRANT EXECUTE ON PROCEDURE warehouse_db.sp_MonthlyRevenueReport TO 'warehouse_operator';
+
+GRANT ALL PRIVILEGES ON warehouse_db.* TO 'warehouse_admin';
+
+
+
