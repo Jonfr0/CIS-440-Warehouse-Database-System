@@ -121,18 +121,3 @@ SELECT
     ROUND(SUM(CASE WHEN p.Status = 'Completed' THEN p.Amount ELSE 0 END), 2) AS CompletedRevenue
 FROM PAYMENT p
 GROUP BY p.Method;
-
-
--- View 7: Products with gross margin below 20%
--- Business Rule(s): ❌ No direct business rule mapping
-CREATE OR REPLACE VIEW vw_LowMarginProducts AS
-SELECT
-    p.ProductID,
-    p.Name,
-    p.UnitPrice AS RetailPrice,
-    MIN(ps.SupplyPrice) AS LowestCost,
-    fn_ProductGrossMargin(p.ProductID) AS MarginPct
-FROM PRODUCT p
-JOIN PRODUCT_SUPPLIER ps ON ps.ProductID = p.ProductID
-GROUP BY p.ProductID, p.Name, p.UnitPrice
-HAVING MarginPct < 20;
