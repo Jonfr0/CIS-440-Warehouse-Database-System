@@ -1,59 +1,27 @@
 USE warehouse_db;
 
--- Procedure 1: Creates a new single-line order from CustomerID, ProductID, Quantity
--- Business Rule(s): BR 16 (stored procedure for order creation), BR 18, BR 20
+-- Procedure 1: Creates a new order from a JSON array of items, inserts line items, and calculates the total
 DELIMITER $$
 
 CREATE PROCEDURE sp_PlaceOrder(
     IN p_CustomerID INT,
-    IN p_ProductID INT,
-    IN p_Quantity INT
+    IN p_Items      JSON
 )
 BEGIN
-    DECLARE v_OrderID INT;
-    DECLARE v_Total DECIMAL(12,2);
-    DECLARE v_price DECIMAL(10,2);
-    DECLARE v_customer_exists INT DEFAULT 0;
-    DECLARE v_product_exists INT DEFAULT 0;
+    DECLARE v_OrderID     INT;
+    DECLARE v_Total       DECIMAL(12,2) DEFAULT 0;
+    DECLARE v_i           INT DEFAULT 0;
+    DECLARE v_count       INT;
+    DECLARE v_prodID      INT;
+    DECLARE v_qty         INT;
+    DECLARE v_price       DECIMAL(10,2);
 
     DECLARE EXIT HANDLER FOR SQLEXCEPTION
     BEGIN
         ROLLBACK;
         SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'sp_PlaceOrder failed - transaction rolled back.';
+            SET MESSAGE_TEXT = 'sp_PlaceOrder failed — transaction rolled back.';
     END;
-
-    IF p_Quantity IS NULL OR p_Quantity <= 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Quantity must be greater than zero.';
-    END IF;
-
-    IF p_Quantity < 50 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Order must contain at least 50 total units.';
-    END IF;
-
-    SELECT COUNT(*) INTO v_customer_exists
-    FROM CUSTOMER
-    WHERE CustomerID = p_CustomerID;
-
-    IF v_customer_exists = 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Invalid CustomerID.';
-    END IF;
-
-    SELECT COUNT(*) INTO v_product_exists
-    FROM PRODUCT
-    WHERE ProductID = p_ProductID;
-
-    IF v_product_exists = 0 THEN
-        SIGNAL SQLSTATE '45000'
-            SET MESSAGE_TEXT = 'Invalid ProductID.';
-    END IF;
-
-    SELECT UnitPrice INTO v_price
-    FROM PRODUCT
-    WHERE ProductID = p_ProductID;
 
     START TRANSACTION;
 
@@ -61,10 +29,22 @@ BEGIN
     VALUES (p_CustomerID, NOW(), 'Pending', 0);
     SET v_OrderID = LAST_INSERT_ID();
 
-    INSERT INTO ORDER_ITEM (OrderID, ProductID, Quantity, UnitPrice)
-    VALUES (v_OrderID, p_ProductID, p_Quantity, v_price);
+    SET v_count = JSON_LENGTH(p_Items);
 
-    SET v_Total = p_Quantity * v_price;
+    WHILE v_i < v_count DO
+        SET v_prodID = JSON_EXTRACT(p_Items, CONCAT('$[', v_i, '].productId'));
+        SET v_qty    = JSON_EXTRACT(p_Items, CONCAT('$[', v_i, '].qty'));
+
+        SELECT UnitPrice INTO v_price
+        FROM   PRODUCT
+        WHERE  ProductID = v_prodID;
+
+        INSERT INTO ORDER_ITEM (OrderID, ProductID, Quantity, UnitPrice)
+        VALUES (v_OrderID, v_prodID, v_qty, v_price);
+
+        SET v_Total = v_Total + (v_qty * v_price);
+        SET v_i = v_i + 1;
+    END WHILE;
 
     UPDATE ORDERS SET TotalAmount = v_Total WHERE OrderID = v_OrderID;
 
@@ -77,7 +57,6 @@ DELIMITER ;
 
 
 -- Procedure 2: Returns a monthly revenue report by category with the top-selling product per category
--- Business Rule(s): ❌ No direct business rule mapping
 DELIMITER $$
 
 CREATE PROCEDURE sp_MonthlyRevenueReport(
