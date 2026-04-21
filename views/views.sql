@@ -22,9 +22,10 @@ JOIN PRODUCT p ON p.ProductID = i.ProductID
 JOIN WAREHOUSE w ON w.WarehouseID = i.WarehouseID;
 
 
--- View 2: Shows each customer's total orders, lifetime spend, and last order date
+-- View 2: Customer order summary
+-- One row per customer with order counts, lifetime spend, and last order date.
 -- Business Rule(s): BR 15, BR 16, BR 21
-CREATE OR REPLACE VIEW vw_CustomerOrderSummary AS
+CREATE OR REPLACE VIEW vw_OrderSummary AS
 SELECT
     c.CustomerID,
     c.BusinessName,
@@ -38,7 +39,24 @@ LEFT JOIN ORDERS o ON c.CustomerID = o.CustomerID
 GROUP BY c.CustomerID, c.BusinessName, c.Email, c.Phone;
 
 
--- View 3: Shows products at or below reorder point with cheapest supplier info
+-- View 3: Revenue by category
+-- Aggregates revenue and units sold by product category; omits cancelled orders.
+-- Business Rule(s): BR 17, BR 18, BR 21
+CREATE OR REPLACE VIEW vw_RevenueByCategory AS
+SELECT
+    cat.CategoryID,
+    cat.Name AS CategoryName,
+    SUM(oi.Quantity * oi.UnitPrice) AS TotalRevenue,
+    SUM(oi.Quantity) AS TotalUnitsSold
+FROM ORDER_ITEM oi
+JOIN ORDERS o ON o.OrderID = oi.OrderID AND o.Status <> 'Cancelled'
+JOIN PRODUCT p ON p.ProductID = oi.ProductID
+JOIN CATEGORY cat ON cat.CategoryID = p.CategoryID
+GROUP BY cat.CategoryID, cat.Name;
+
+
+-- View 4: Inventory alerts and replenishment hints
+-- Lists low-stock rows with category and cheapest supplier pricing for reordering.
 -- Business Rule(s): BR 11, BR 12
 CREATE OR REPLACE VIEW vw_InventoryAlerts AS
 SELECT
@@ -70,7 +88,7 @@ JOIN CATEGORY cat ON cat.CategoryID = p.CategoryID
 WHERE i.Quantity <= i.ROPLevel;
 
 
--- View 4: Top customers ranked by lifetime value with active order count
+-- View 5: Top customers ranked by lifetime value with active order count
 -- Business Rule(s): BR 15, BR 17
 CREATE OR REPLACE VIEW vw_TopCustomersByLifetimeValue AS
 SELECT
@@ -88,7 +106,7 @@ ORDER BY LifetimeValue DESC
 LIMIT 5;
 
 
--- View 5: Average delivery days per warehouse
+-- View 6: Average delivery days per warehouse
 -- Business Rule(s): BR 23, BR 24
 CREATE OR REPLACE VIEW vw_AvgDeliveryDaysByWarehouse AS
 SELECT
@@ -109,7 +127,7 @@ JOIN WAREHOUSE w ON w.WarehouseID = s.WarehouseID
 GROUP BY w.WarehouseID, w.WarehouseName;
 
 
--- View 6: Payment method breakdown showing success, failure, and refund counts
+-- View 7: Payment method breakdown showing success, failure, and refund counts
 -- Business Rule(s): BR 30, BR 31, BR 32
 CREATE OR REPLACE VIEW vw_PaymentMethodBreakdown AS
 SELECT

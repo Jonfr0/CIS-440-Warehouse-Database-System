@@ -7,6 +7,8 @@ CREATE ROLE IF NOT EXISTS 'warehouse_admin';
 
 GRANT SELECT ON warehouse_db.* TO 'warehouse_readonly';
 
+-- Operators (warehouse_operator) also have SELECT access across the database so
+-- they can look up customer, product and order information.
 GRANT SELECT ON warehouse_db.* TO 'warehouse_operator';
 GRANT INSERT, UPDATE ON warehouse_db.ORDERS       TO 'warehouse_operator';
 GRANT INSERT, UPDATE ON warehouse_db.ORDER_ITEM    TO 'warehouse_operator';
