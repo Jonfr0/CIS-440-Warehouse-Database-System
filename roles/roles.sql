@@ -18,8 +18,12 @@ GRANT INSERT, UPDATE ON warehouse_db.SHIPMENT_ITEM TO 'warehouse_operator';
 GRANT INSERT, UPDATE ON warehouse_db.INVENTORY     TO 'warehouse_operator';
 GRANT EXECUTE ON PROCEDURE warehouse_db.sp_PlaceOrder           TO 'warehouse_operator';
 GRANT EXECUTE ON PROCEDURE warehouse_db.sp_MonthlyRevenueReport TO 'warehouse_operator';
-GRANT EXECUTE ON FUNCTION warehouse_db.fn_CalcReorderPoint      TO 'warehouse_readonly';
-GRANT EXECUTE ON FUNCTION warehouse_db.fn_CalcReorderPoint      TO 'warehouse_operator';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_CalcReorderPoint       TO 'warehouse_readonly';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_CalcReorderPoint       TO 'warehouse_operator';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_CustomerLifetimeValue  TO 'warehouse_readonly';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_CustomerLifetimeValue  TO 'warehouse_operator';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_ProductGrossMargin      TO 'warehouse_readonly';
+GRANT EXECUTE ON FUNCTION warehouse_db.fn_ProductGrossMargin      TO 'warehouse_operator';
 
 GRANT ALL PRIVILEGES ON warehouse_db.* TO 'warehouse_admin';
 
